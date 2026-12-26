@@ -8,6 +8,8 @@ version=$(plutil -extract CFBundleShortVersionString raw "$info")
 build=$(plutil -extract CFBundleVersion raw "$info")
 [[ "$version" == "$(tr -d '[:space:]' < VERSION)" && "$build" =~ ^[0-9]{12}$ ]]
 [[ "$(plutil -extract CFBundleIdentifier raw "$info")" == dev.serafim.fast.dev ]]
+[[ "$(plutil -extract CFBundleName raw "$info")" == Yab ]]
+[[ "$(plutil -extract CFBundleDisplayName raw "$info")" == Yab ]]
 [[ "$(lipo -archs "$app/Contents/MacOS/yab")" == arm64 ]]
 [[ -x "$app/Contents/MacOS/YabCore" ]]
 codesign --verify --deep --strict "$app"
@@ -35,11 +37,16 @@ if [[ -e "$out/$name" || -e "$out/$name.sha256" ]]; then
   exit 1
 fi
 work=$(mktemp -d "$out/check.XXXXXXXX")
-ditto -c -k --norsrc --noextattr --noacl --keepParent "$app" "$work/$name"
+# Use the installed filename inside the ZIP, leaving the build tree intact.
+ditto "$app" "$work/Yab.app"
+ditto -c -k --norsrc --noextattr --noacl --keepParent "$work/Yab.app" "$work/$name"
+rm -r "$work/Yab.app"
 ditto -x -k "$work/$name" "$work/restored"
-codesign --verify --deep --strict "$work/restored/yab Dev.app"
-cmp "$app/Contents/MacOS/yab" "$work/restored/yab Dev.app/Contents/MacOS/yab"
+restored="$work/restored/Yab.app"
+codesign --verify --deep --strict "$restored"
+cmp "$info" "$restored/Contents/Info.plist"
+cmp "$app/Contents/MacOS/yab" "$restored/Contents/MacOS/yab"
 mv "$work/$name" "$out/"
 (cd "$out" && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")
 echo "Archive: $out/$name"
-echo "Verified copy: $work/restored/yab Dev.app"
+echo "Verified copy: $restored"

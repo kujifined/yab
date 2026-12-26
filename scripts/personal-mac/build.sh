@@ -53,9 +53,14 @@ if [[ "$signing" == "Apple Development" ]]; then
     exit 1
   fi
 fi
-YAB_BUNDLE_ICON="${YAB_BUNDLE_ICON:-Icon/Branch.icon}" \
+# Set the visible name before signing. Keep the development bundle ID,
+# which selects the existing profile, keychain entries and agent socket.
+YAB_TASK_NAME=Yab YAB_BUNDLE_ICON="${YAB_BUNDLE_ICON:-Icon/Branch.icon}" \
   YAB_SIGN_IDENTITY="$signing" YAB_CEF=0 YAB_UNIVERSAL=0 ./build.sh
 app="build/yab Dev.app"
+[[ "$(plutil -extract CFBundleName raw "$app/Contents/Info.plist")" == Yab ]]
+[[ "$(plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist")" == Yab ]]
+[[ "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" == dev.serafim.fast.dev ]]
 [[ ! -e "$app/Contents/Frameworks/YabCore.app" ]]
 # Keep all of the publisher's nested signatures and relative links intact.
 ditto "$release/Contents/Frameworks" "$app/Contents/Frameworks"
@@ -64,4 +69,4 @@ cp "$release/Contents/Resources/CEF-LICENSE.txt" "$app/Contents/Resources/"
 codesign --force --options runtime --timestamp --entitlements yab.entitlements \
   --sign "$signing" "$app"
 codesign --verify --deep --strict "$app"
-echo "Built Yab Dev with the official YabCore $version ($build)"
+echo "Built personal Yab with the official YabCore $version ($build)"
