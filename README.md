@@ -1,4 +1,12 @@
-# Yab
+# Personal Mac fork of Yab
+
+**[Install on another Mac](docs/personal-mac.md)** · **[Recent Tabs shortcuts](docs/recent-tabs.md)**
+
+This personal fork adds a native **⌘E** tab switcher and a dual-engine
+build for Apple silicon. The download link in the upstream README below
+leads to the original browser. Use the instructions above for this fork.
+
+## Yab
 
 Yet another browser. A small, quiet browser for the Mac, with an app for iPhone.
 

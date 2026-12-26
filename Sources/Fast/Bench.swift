@@ -2622,7 +2622,10 @@ final class Bench {
                 Agents.shared.wentElsewhere(request["session"] as? String)
                 // "plain": a tab as yours would be, with no face at its end, so
                 // what the end shows otherwise can be seen. Test runs only.
-                if Store.testing, request["plain"] as? Bool == true { tab.agent = nil }
+                if Store.testing, request["plain"] as? Bool == true {
+                    tab.agent = nil
+                    if request["adopt"] as? Bool == true { tab.adopt() }
+                }
                 house(tab)
                 var out = describe(tab)
                 if let note { out["space_note"] = note }
@@ -3282,6 +3285,8 @@ final class Bench {
                 }
                 let board = PageCopy.board.string(forType: .string) ?? ""
                 answer([
+                    "recentTabs": browser.recentPanel.showing,
+                    "recentSelection": browser.recentPanel.selection,
                     "stage": stage, "words": copier.words, "canSave": copier.canSave,
                     "saved": copier.saved?.path ?? "",
                     "fileURL": PageCopy.board.string(forType: .fileURL) ?? "",

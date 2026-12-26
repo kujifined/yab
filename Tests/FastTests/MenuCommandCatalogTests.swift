@@ -93,6 +93,54 @@ struct MenuCommandCatalogTests {
         }
     }
 
+    @Test func recentPanelKeepsPrivateAndAgentTabsSeparate() {
+        withPage { browser, agent in
+            let active = Tab(bench: true)
+            let previous = Tab(bench: true)
+            let duplicate = Tab(bench: true)
+            let secret = Tab(shy: true, bench: true)
+            for tab in [active, previous, duplicate, secret] { tab.adopt() }
+            let url = URL(string: "https://example.test/first")!
+            active.restore(url: url, title: "Current")
+            previous.restore(url: URL(string: "https://example.test/notes")!, title: "Notes")
+            duplicate.restore(url: url, title: "Duplicate")
+            secret.restore(url: URL(string: "https://secret.test/")!, title: "Private")
+            browser.lay([agent, previous, active, duplicate, secret])
+            browser.activeID = active.id
+            let panel = browser.recentPanel
+            defer { panel.dismiss(restore: false) }
+            panel.toggle(in: browser)
+            #expect(panel.rows.compactMap { $0.tab?.id } == [active.id, previous.id])
+            #expect(panel.selected?.tab === previous)
+            panel.query = "notes"
+            #expect(panel.selection == 0)
+            #expect(panel.selected?.tab === previous)
+            panel.dismiss(restore: false)
+            browser.activeID = secret.id
+            panel.toggle(in: browser)
+            #expect(panel.rows.count == 1)
+            #expect(panel.selected?.tab === secret)
+        }
+    }
+
+    @Test func recentTabsBeatsHistoryAndSuggestions() {
+        withPage { browser, _ in
+            let url = URL(string: "https://tabs.example.test/")!
+            browser.history = History([Visit(url: url.absoluteString, key: Address.pretty(url),
+                title: "Recent Tabs", count: 300, last: Date(), typed: 150)])
+            for enabled in [false, true] {
+                browser.prefs.menuCommands = enabled
+                for query in ["recent tabs", "search tabs", "recent-tabs", "tab switcher"] {
+                    browser.replaceTyped(query)
+                    #expect(browser.offers.first?.kind == .command(.recentTabs))
+                    let web = Suggestion(key: query + " online", title: "", url: nil, kind: .suggested)
+                    let merged = SearchSuggestions.merge([web], into: browser.offers, lead: browser.query.lead)
+                    #expect(merged.list.first?.kind == .command(.recentTabs))
+                }
+            }
+        }
+    }
+
     @Test func sharePageLeadsHistoryAndSuggestionsAndAppearsInActions() throws {
         try withPage { browser, tab in
             let url = URL(string: "https://share.example.test/page")!

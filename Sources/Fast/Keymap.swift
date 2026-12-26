@@ -549,7 +549,7 @@ enum Shortcut {
     /// under, so a case is never renamed.
     enum Action: String, CaseIterable {
         case newWindow, blankWindow, closeWindow, newTab, privateTab, closeTab, reopen, nextTab, previousTab, duplicate, mute, stopLoading
-        case recentTab, recentTabReverse, backArrow, forwardArrow
+        case recentTabs, recentTab, recentTabReverse, backArrow, forwardArrow
         case tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9
         case space1, space2, space3, space4, space5, space6, space7, space8, space9
         case sendSpace1, sendSpace2, sendSpace3, sendSpace4, sendSpace5, sendSpace6, sendSpace7, sendSpace8, sendSpace9
@@ -703,6 +703,7 @@ enum Shortcut {
             Item(.privateTab, "New private tab", "opens a private tab", k("n", [.shift, .command])),
             Item(.closeTab, "Close tab", "closes the tab", k("w")),
             Item(.reopen, "Reopen closed tab", "reopens a closed tab", k("t", [.shift, .command])),
+            Item(.recentTabs, "Recent Tabs", "searches tabs, bookmarks and history", k("e")),
             Item(.recentTab, "Last tab, hold the key to pick another", "goes to the last tab", k("⇥", .control)),
             Item(.recentTabReverse, "Previous recent tab", "goes to the previous recent tab", k("⇥", [.control, .shift])),
             Item(.nextTab, "Next tab", "goes to the next tab", k("]", [.shift, .command])),
@@ -805,7 +806,7 @@ enum Shortcut {
             // ⇧⌘D, Arc's View › Show Toolbar: the address row over the
             // page, the sidebar kept (feedback #323).
             Item(.addressBar, "Show or hide the address bar", "shows or hides the address bar", k("d", [.shift, .command])),
-            Item(.extensions, "Site controls and extensions", "opens Site Controls", k("e")),
+            Item(.extensions, "Site controls and extensions", "opens Site Controls", nil),
             Item(.history, "History", "opens History", k("y")),
             Item(.downloads, "Downloads", "opens Downloads", k("j", [.shift, .command])),
             Item(.bookmarks, "Bookmarks", "opens Bookmarks", k("b", [.option, .command])),
@@ -1025,7 +1026,7 @@ enum Shortcut {
     /// caret (ContentView.perform).
     static let first: Set<Action> = [
         .column, .back, .forward,
-        .newWindow, .closeWindow, .newTab, .newTabInFolder, .reopen, .privateTab, .closeTab, .closeOthers, .closeBefore, .closeAfter, .nextTab, .previousTab, .recentTab, .recentTabReverse, .openAddress, .pasteAndGo, .copyAddress, .copyMarkdownLink,
+        .newWindow, .closeWindow, .newTab, .newTabInFolder, .reopen, .privateTab, .closeTab, .closeOthers, .closeBefore, .closeAfter, .nextTab, .previousTab, .recentTabs, .recentTab, .recentTabReverse, .openAddress, .pasteAndGo, .copyAddress, .copyMarkdownLink,
         .backArrow, .forwardArrow, .reload, .stopLoading, .hardReload, .fillForm, .closeChat, .reader, .inspector, .console, .inspectElement, .devMode, .devSheet, .measure, .capture,
         .sendFeedback, .nextSpace, .previousSpace,
         .clipboard, .emoji, .autofill, .chats, .routines, .boostStore, .now, .purchases,
@@ -1069,7 +1070,7 @@ enum Shortcut {
         .peekTab: "Open Peek as Tab", .peekSplit: "Open Peek in Split View",
         .peekClose: "Close Peek",
         .sidebarTabs: "Show Tabs in Sidebar", .column: "Hide Sidebar", .closeChat: "Hide Chat", .moveToProject: "Move to Project\u{2026}", .bookmarksBar: "Show Bookmarks Bar",
-        .addressBar: "Show Address Bar", .extensions: "Site Controls", .history: "Search History",
+        .addressBar: "Show Address Bar", .extensions: "Site Controls", .recentTabs: "Recent Tabs", .history: "Search History",
         .downloads: "Search Downloads", .bookmarks: "Show Bookmarks", .passwords: "Passwords", .settings: "Settings…", .mail: "Mail",
         .agentStop: "Stop Agent",
         .sendFeedback: "Send Feedback…",

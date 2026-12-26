@@ -160,7 +160,10 @@ final class Browser: NSObject, ObservableObject, Relaying {
             // later through sync must not inherit the old dismissal.
             if fieldPutAway, oldValue.isEmpty != tabs.isEmpty || (!tabs.isEmpty && !Browser.holdsOwn(tabs)) { fieldPutAway = false }
             tabsGrew = tabs.count >= oldValue.count
-            if tabs.count > oldValue.count { WrappedLedger.shared.peak(.tabsPeak, Double(tabs.count)) }
+            if tabs.count > oldValue.count {
+                WrappedLedger.shared.peak(.tabsPeak, Double(tabs.count))
+                recentPanel.inserted(in: self, previous: oldValue)
+            }
             tabsLineChanged = Folders.showsLine(oldValue) != Folders.showsLine(tabs)
             // A picked tab that went, closed by its page, say, is simply
             // no longer picked. Written back only if one did go: every write
@@ -183,6 +186,7 @@ final class Browser: NSObject, ObservableObject, Relaying {
         willSet { relay.send(\.activeID, newValue) }
         didSet {
             guard oldValue != activeID else { return }
+            recentPanel.activated(in: self)
             ChromiumTabGroups.shared.changed()
             tab(id: oldValue)?.built?.updateVideoOpening()
             if fieldPutAway { fieldPutAway = false }
@@ -1179,6 +1183,7 @@ final class Browser: NSObject, ObservableObject, Relaying {
     @ObservationIgnored private var pendingHistorySubmit: (way: Way, typed: String, copyingTabs: Bool)?
     /// ⌃Tab's grid of pages, while ⌃ is down (see Switcher).
     let switcher = Switcher()
+    let recentPanel = RecentTabsModel()
 
     /// What is in the field. Every change re-reads the history, because the
     /// list under the field and the gray ending inside it are both just
@@ -10504,6 +10509,7 @@ extension Browser: PageEvents {
     private func finished(_ page: any PageHandle) {
         guard let tab = tab(owning: page), let url = tab.address else { return }
         Startup.mark("page")
+        recentPanel.loaded(tab, in: self)
         if page.engine == .chromium {
             chromiumScriptsFinished(tab)
             tab.releaseNavigation()

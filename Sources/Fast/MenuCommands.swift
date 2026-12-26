@@ -22,7 +22,7 @@ enum MenuCommands {
     /// rest (keys they already have, folder and project chores, developer
     /// odds and ends) waits behind More Commands in the Field.
     static let everyone: Set<Command> = [
-        .sharePage, .back, .forward, .nextTab, .previousTab, .renameTab, .pickAllTabs, .keepTab, .releaseTab,
+        .sharePage, .back, .forward, .recentTabs, .nextTab, .previousTab, .renameTab, .pickAllTabs, .keepTab, .releaseTab,
         .sleepTabs, .muteTab, .unmuteTab, .editPinnedURL, .clearToday, .tidyTabs,
         .moveTabToWindow, .smallWindow, .reopenWindow, .fullScreen, .exitFullScreen, .undoBrowserAction,
         .newSpace, .switchSpace, .moveToSpace, .renameSpace, .deleteSpace,
@@ -86,6 +86,8 @@ enum MenuCommands {
             when: { $0.finding }) { $0.look(forward: true) }
         add(.findPrevious, "Find Previous", symbol: "arrow.up", key: .findPrevious,
             when: { $0.finding }) { $0.look(forward: false) }
+        add(.recentTabs, "Recent Tabs", ["recent-tabs", "search tabs", "switch tabs", "tab switcher"],
+            symbol: "rectangle.stack", key: .recentTabs, opens: true) { $0.recentPanel.toggle(in: $0) }
         add(.nextTab, "Next Tab", ["select next tab"], symbol: "yab.tab.right", key: .nextTab,
             opens: true, when: { $0.tabs.count > 1 }) { $0.step(1) }
         add(.previousTab, "Previous Tab", ["select previous tab"], symbol: "yab.tab.left", key: .previousTab,

@@ -256,7 +256,7 @@ enum Command: String, CaseIterable {
     /// Existing menu actions share their metadata and routes in MenuCommands.
     case sharePage
     case back, forward, stopLoading, closeWindow, pasteAndGo, findNext, findPrevious
-    case nextTab, previousTab, moveTabLeft, moveTabRight, renameTab, pickAllTabs, moveTabToWindow
+    case recentTabs, nextTab, previousTab, moveTabLeft, moveTabRight, renameTab, pickAllTabs, moveTabToWindow
     case moveToWindow, copyTabToWindow, keepTab, releaseTab, sleepTabs, keepSiteAwake, allowSiteSleep
     case muteTab, unmuteTab, muteSite, unmuteSite, resetPinnedTab, replacePinnedURL, editPinnedURL
     case clearToday, tidyTabs, newSpace, manageSpaces, switchSpace, nextSpace, previousSpace
@@ -738,7 +738,7 @@ enum Command: String, CaseIterable {
         case .inspector: return "⌥⌘I"
         case .console: return "⌥⌘J"
         case .boostStore, .newBoost, .arcBoosts: return ""
-        case .extensions: return "⌘E"
+        case .extensions: return ""
         case .pinTab, .unpinTab: return ""
         case .closeOthers: return "⌥⌘W"
         case .folderWithTabs: return "⌃⌘N"

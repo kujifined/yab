@@ -262,6 +262,8 @@ private struct TabsItems: View {
     var body: some View {
         AgentCommands(browser: selected)
         Divider()
+        Button("Recent Tabs") { selected.recentPanel.toggle(in: selected) }
+            .shortcut(.recentTabs)
         Button("Next Tab") { selected.step(1) }
             .shortcut(.nextTab)
         Button("Previous Tab") { selected.step(-1) }
@@ -1766,6 +1768,7 @@ struct ContentView: View {
             // Over everything, panels included: it is only ever up while ⌃
             // is held, and whatever is under it is what you are leaving.
             .overlay { SwitcherPanel(browser: browser, switcher: browser.switcher) }
+            .overlay { RecentTabsPanel(browser: browser, model: browser.recentPanel) }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
                 // ⌃ may be let go of in another app, where it can't be heard.
                 browser.cancelSwitch()
@@ -2199,7 +2202,7 @@ struct ContentView: View {
     /// unseen (register 939). The page's full screen is left first, as
     /// Chrome and Safari leave it, and the key is pressed again here.
     private static let leavesPageFullScreen: Set<Shortcut.Action> = [
-        .newTab, .newTabInFolder, .openAddress, .recentTab, .recentTabReverse, .nextTab, .previousTab,
+        .newTab, .newTabInFolder, .openAddress, .recentTabs, .recentTab, .recentTabReverse, .nextTab, .previousTab,
         .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9,
     ]
 
@@ -2380,6 +2383,11 @@ struct ContentView: View {
         // A capture being picked or looked at has Escape, Return, F and the
         // arrows while it is up (Capture.swift).
         if browser.capture.take(event) { return true }
+        if browser.recentPanel.showing { return browser.recentPanel.handle(event) }
+        if Keymap.shared.matches(event, .recentTabs) {
+            if !event.isARepeat { browser.recentPanel.toggle(in: browser) }
+            return true
+        }
         // Fill & Sign's mode has its esc, ⌘↩, ⌘Z, Tab and Return (PDFDesk.swift).
         if let tab = browser.active, tab.paper.desk != nil, tab.paper.take(event, tab: tab, browser: browser) { return true }
         // Mail's own keys while its page is in front (MailDesk.key).
@@ -3193,6 +3201,7 @@ struct ContentView: View {
             }
         case .bookmarksBar: browser.toggleBookmarkBar()
         case .addressBar: browser.prefs.addressBar.toggle()
+        case .recentTabs: browser.recentPanel.toggle(in: browser)
         case .extensions: browser.toggleExtensions()
         // Straight into the box's place; the same key in it, its page.
         case .history: browser.openPlace(.history)
