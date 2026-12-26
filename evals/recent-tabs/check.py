@@ -35,6 +35,54 @@ def run(app, out):
     def shot(name):
         ask("winshot", path=str((out / (name + ".png")).resolve()), print=True)
 
+    def space_switch(engine):
+        # Select a non-front tab in a different Space. The unsaved value
+        # distinguishes going back to that live page from reopening its URL.
+        home = ask("space", on=True)["current"]
+        work = "Work " + engine
+        assert ask("space", new=work)["current"] == work
+        title = "Ledger" if engine == "chromium" else "Invoices"
+        target_url = yab.url(server, "/" + title + ".html")
+        (path / (title + ".html")).write_text(
+            f'<!doctype html><title>{title}</title><body>{title}<input id="note"></body>')
+        target = ask("open", url=target_url, plain=True, adopt=True)["id"]
+        ask("wait", id=target, seconds=15)
+        assert ask("page-engine", id=target)["builtEngine"] == engine
+        ask("eval", id=target, js="document.querySelector('#note').value='unsaved'")
+        background = ask("open", url=yab.url(server, "/3.html"), plain=True, adopt=True)["id"]
+        ask("wait", id=background, seconds=15)
+        history = path / "ledger.csv"
+        history.write_text("url,title\n" + target_url + "," + title + "\n")
+        ask("import", what="history-file", path=str(history))
+        original = ask("space", to=home)
+        assert original["current"] == home and target_url in original["rows"][work]
+        alias = path / "alias.html"
+        alias.write_text('<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n<DT><A HREF="'
+                         + target_url + '">Budget' + engine + '</A>\n</DL><p>')
+        assert ask("import", what="bookmarks-file", path=str(alias))["added"] >= 1
+        chord("escape", True)
+        prefix = title[:4].lower()
+        for term in (prefix, "budget" + engine.lower()[0]):
+            assert chord("cmd+e", True)["recentTabs"]
+            for char in term:
+                chord(char)
+            time.sleep(.45)
+            if term == prefix:
+                shot("space-" + engine)
+                assert chord("shift+down")["tabs"] == len(original["tabs"])
+            assert chord("cmd+c")["clipboard"] == target_url
+            assert not chord("return")["recentTabs"]
+            time.sleep(.6)
+            result = ask("space")
+            copies = result["urls"].count(target_url) + sum(row.count(target_url) for row in result["rows"].values())
+            active = next((tab for tab in ask("tabs")["tabs"] if tab["active"]), None)
+            print(engine, term, "same tab", bool(active and active["id"] == target), "copies", copies, flush=True)
+            assert result["current"] == work and copies == 1
+            assert active and active["id"] == target
+            assert ask("eval", id=target, js="document.querySelector('#note').value")["value"] == "unsaved"
+            assert set(ask("space", to=home)["tabs"]) == set(original["tabs"])
+        print("PASS cross-space switch", engine, flush=True)
+
     def visit_all():
         for tab in ids:
             ask("select", id=tab)
@@ -101,7 +149,24 @@ def run(app, out):
                 search("not", "/0.html")
                 assert chord("cmd+e", True)["recentTabs"]
                 assert not chord("cmd+e")["recentTabs"]
+                space_switch(engine)
                 print("PASS", engine, flush=True)
+            # A history entry with no open copy should still open here.
+            before = ask("space")
+            chord("cmd+e", True)
+            for key in "arch":
+                chord(key)
+            time.sleep(.45)
+            assert chord("return")["front"].endswith("/4.html")
+            after = ask("space")
+            assert after["current"] == before["current"]
+            added = set(after["tabs"]) - set(before["tabs"])
+            assert len(added) == 1
+            # This is an ordinary browser tab opened from history. Close it
+            # through the window's shortcut, then check the original row.
+            ask("chord", id=added.pop(), keys="cmd+w", focus=True, wait=.4)
+            assert set(ask("space")["tabs"]) == set(before["tabs"])
+            print("PASS history without an open tab")
             chord("cmd+e", True)
             for key in "read":
                 chord(key)

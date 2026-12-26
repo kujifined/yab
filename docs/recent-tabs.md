@@ -4,10 +4,16 @@ Choose **Tabs → Recent Tabs** or press **⌘E**. Assign another shortcut in
 **Settings → Shortcuts**. Site Controls remains available from the View menu.
 The floating call window keeps its camera shortcut.
 
-The panel lists the current window's active space, most recently used first.
-The current tab is first and the previous one is selected. Press Return to
-switch back. Start typing to select the first match instead. You can search
-titles and URLs in either English or Russian keyboard layout.
+The panel searches all spaces in this window. It lists the current space
+first, with the current tab at the top and the previous tab selected.
+Press Return to switch back or type to select the first match. Search
+accepts titles and URLs in either English or Russian keyboard layout.
+
+Selecting a tab in another space switches to that space and focuses the
+existing tab. If a bookmark or history entry has a different title, its
+exact URL is checked again before opening a new tab. If several spaces
+have the same URL, the current space takes priority. Close and move
+shortcuts only affect the current space.
 
 | Key | Action in the panel |
 | --- | --- |

@@ -99,6 +99,7 @@ struct RecentTabsPanel: View {
     private var list: some View {
         // Lazy rows may still render while the next history pass is replacing the list.
         let rows = model.rows
+        let local = Set(browser.tabs.map(\.id))
         return ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
@@ -109,6 +110,7 @@ struct RecentTabsPanel: View {
                                 .padding(.leading, 12).padding(.top, 10).padding(.bottom, 4)
                         }
                         RecentResult(item: item, current: item.tab?.id == browser.activeID && item.tab != nil,
+                                     local: item.tab.map { local.contains($0.id) } ?? false,
                                      selected: index == model.selection,
                                      choose: { if let i = model.rows.firstIndex(where: { $0.id == item.id }) { model.pick(i) } },
                                      close: { if let i = model.rows.firstIndex(where: { $0.id == item.id }) { model.close(i) } })
@@ -156,6 +158,7 @@ struct RecentTabsPanel: View {
 private struct RecentResult: View {
     let item: RecentTabsModel.Row
     let current: Bool
+    let local: Bool
     let selected: Bool
     let choose: () -> Void
     let close: () -> Void
@@ -185,7 +188,7 @@ private struct RecentResult: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            if hovering, let tab = item.tab, !tab.onCall {
+            if hovering, local, let tab = item.tab, !tab.onCall {
                 Button(action: close) { Image(systemName: "xmark").frame(width: 20, height: 24) }
                     .buttonStyle(.plain).keyTip("Close tab")
             }

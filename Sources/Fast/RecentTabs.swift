@@ -137,6 +137,13 @@ final class RecentTabsModel: ObservableObject {
         if browser.fieldShowing { browser.close() }
         if browser.finding { browser.closeFind() }
         privateMode = browser.privateBrowsing
+        // A space that has not been visited since launch can still have
+        // saved tabs. Restore its row without switching to it or loading pages.
+        if !privateMode, browser.spacesShown, !browser.blank {
+            for space in browser.spaces where space.id != browser.spaceID && browser.parked[space.id] == nil {
+                browser.parked[space.id] = browser.loadRow(space.id)
+            }
+        }
         query = ""
         options = .read()
         atOpen = NSEvent.mouseLocation
@@ -195,19 +202,37 @@ final class RecentTabsModel: ObservableObject {
         selection = index
     }
 
+    /// Keep a local copy ahead of an identical URL in another space.
+    /// A private tab can only switch to private tabs in the visible row.
+    private func openTabs(in browser: Browser) -> [Tab] {
+        var tabs = browser.tabs.filter {
+            $0.shy == privateMode && !Switcher.agents($0) && !Agents.shared.sealed($0)
+        }.sorted { ($0.id == browser.activeID ? .distantFuture : $0.touched) >
+                   ($1.id == browser.activeID ? .distantFuture : $1.touched) }
+        guard !privateMode, browser.spacesShown, !browser.blank else { return tabs }
+        var ids = Set(tabs.map(\.id))
+        var away: [Tab] = []
+        for space in browser.spaces where space.id != browser.spaceID {
+            for tab in browser.parked[space.id]?.tabs ?? [] {
+                guard !tab.shy, !tab.bench, tab.guest == nil, !tab.isBlank,
+                      !Agents.shared.sealed(tab), ids.insert(tab.id).inserted else { continue }
+                away.append(tab)
+            }
+        }
+        tabs += away.sorted { $0.touched > $1.touched }
+        return tabs
+    }
+
     func refresh(keeping index: Int? = nil) {
         guard showing, let browser = owner else { return }
         lookup?.cancel()
         search = RecentSearch(query, rules: options.rules)
         var found: [Row] = []
         var seen = Set<String>()
-        let tabs = browser.tabs.filter {
-            $0.shy == privateMode && !Switcher.agents($0) && !Agents.shared.sealed($0)
-        }.sorted { ($0.id == browser.activeID ? .distantFuture : $0.touched) >
-                   ($1.id == browser.activeID ? .distantFuture : $1.touched) }
-        for tab in tabs {
+        for tab in openTabs(in: browser) {
             let link = tab.address?.absoluteString ?? ""
-            guard search.accepts(tab.label, link), link.isEmpty || seen.insert(link).inserted else { continue }
+            guard search.accepts(tab.label, link) || (tab.title != tab.label && search.accepts(tab.title, link)),
+                  link.isEmpty || seen.insert(link).inserted else { continue }
             found.append(Row(id: tab.id.uuidString, group: .tabs, title: tab.label, url: tab.address, tab: tab))
         }
         let nTabs = found.count
@@ -257,16 +282,25 @@ final class RecentTabsModel: ObservableObject {
     }
 
     func pick(_ index: Int) {
-        guard let browser = owner, rows.indices.contains(index) else { return }
+        guard let browser = owner, rows.indices.contains(index), browser.privateBrowsing == privateMode else { return }
         let row = rows[index]
-        if let tab = row.tab {
-            guard browser.tabs.contains(where: { $0 === tab }) else { refresh(); return }
-            dismiss(restore: tab.id == browser.activeID)
-            browser.select(tab)
-        } else if row.folder != nil, let id = UUID(uuidString: row.id) {
+        if row.folder != nil, let id = UUID(uuidString: row.id) {
             expanded.insert(id)
             refresh(keeping: index)
             focus += 1
+            return
+        }
+        // A bookmark or history entry may have matched an older title.
+        // Resolve its exact URL again at selection time, before opening a copy.
+        let tabs = openTabs(in: browser)
+        let target = row.tab.flatMap { original in tabs.first { $0 === original } }
+            ?? row.url.flatMap { url in tabs.first { $0.address == url } }
+        if let tab = target, let space = browser.spaceHolding(tab) {
+            dismiss(restore: tab.id == browser.activeID)
+            if space == browser.spaceID { browser.select(tab) }
+            else { browser.goToParked(tab.id, in: space) }
+        } else if row.tab != nil {
+            refresh()
         } else if let url = row.url, Bookmark.keepable(url) {
             dismiss(restore: false)
             browser.open(url, foreground: true)
@@ -274,7 +308,8 @@ final class RecentTabsModel: ObservableObject {
     }
 
     func close(_ index: Int, below: Bool = false) {
-        guard let browser = owner, rows.indices.contains(index), rows[index].tab != nil else { return }
+        guard let browser = owner, rows.indices.contains(index), let selected = rows[index].tab,
+              browser.tabs.contains(where: { $0 === selected }) else { return }
         let victims = rows[index...(below ? rows.count - 1 : index)].compactMap(\.tab).filter { tab in
             browser.tabs.contains(where: { $0 === tab }) && !tab.onCall && (!below || Self.canClose(tab))
         }

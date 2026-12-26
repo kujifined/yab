@@ -123,6 +123,76 @@ struct MenuCommandCatalogTests {
         }
     }
 
+    @Test func recentPanelPrefersLocalTabsAndSkipsPrivateSpaces() {
+        withPage { browser, agent in
+            let previous = browser.prefs.usesSpaces
+            let panel = browser.recentPanel
+            defer {
+                panel.dismiss(restore: false)
+                browser.prefs.usesSpaces = previous
+            }
+            browser.prefs.usesSpaces = true
+            let work = Space(id: UUID(), name: "Work", icon: "square", ownSignIns: true)
+            browser.spaces = [browser.space, work]
+            @MainActor func page(_ path: String, shy: Bool = false) -> Tab {
+                let tab = Tab(shy: shy, bench: true)
+                tab.adopt()
+                tab.restore(url: URL(string: "https://spaces.example.test/" + path)!, title: path)
+                return tab
+            }
+            let front = page("front"), local = page("shared"), duplicate = page("shared")
+            let parked = page("ledger"), hidden = page("hidden", shy: true)
+            let personal = page("personal", shy: true)
+            browser.lay([front, local, personal])
+            browser.activeID = front.id
+            browser.parked[work.id] = Parked(tabs: [parked, duplicate, hidden, agent], active: duplicate.id)
+            let link = parked.address!.absoluteString
+            browser.history = History([Visit(url: link, key: link, title: "Ledger", count: 12, last: Date())])
+            panel.toggle(in: browser)
+            #expect(panel.rows.compactMap { $0.tab?.id } == [front.id, local.id, parked.id])
+            panel.query = "ledger"
+            #expect(panel.rows.count == 1)
+            #expect(panel.selected?.tab === parked)
+            panel.close(panel.selection, below: true)
+            #expect(browser.parked[work.id]?.tabs.count == 4)
+            #expect(browser.tabs.count == 3)
+            panel.dismiss(restore: false)
+            browser.activeID = personal.id
+            panel.toggle(in: browser)
+            #expect(panel.rows.compactMap { $0.tab?.id } == [personal.id])
+            panel.query = "ledger"
+            #expect(panel.rows.isEmpty)
+        }
+    }
+
+    @Test func recentPanelFindsASavedSpaceWithoutLoadingItsPages() throws {
+        try withPage { browser, _ in
+            let previous = browser.prefs.usesSpaces
+            let work = Space(id: UUID(), name: "Work", icon: "square", ownSignIns: false)
+            let window = try #require(browser.windowID)
+            let panel = browser.recentPanel
+            defer {
+                panel.dismiss(restore: false)
+                browser.prefs.usesSpaces = previous
+                try? FileManager.default.removeItem(at: Store.file("session-window-\(window.uuidString)-\(work.id.uuidString).json"))
+            }
+            let url = "https://spaces.example.test/saved"
+            browser.prefs.usesSpaces = true
+            browser.spaces = [browser.space, work]
+            Session.write(now: true, space: work.id, window: window,
+                          .init(tabs: [Session.Entry(url: url, title: "Ledger")], active: 0))
+            let home = browser.spaceID
+            #expect(browser.parked[work.id] == nil)
+            panel.toggle(in: browser)
+            panel.query = "ledger"
+            let tab = try #require(panel.selected?.tab)
+            #expect(tab.address?.absoluteString == url)
+            #expect(tab.builtPage == nil)
+            #expect(browser.spaceHolding(tab) == work.id)
+            #expect(browser.spaceID == home)
+        }
+    }
+
     @Test func recentTabsBeatsHistoryAndSuggestions() {
         withPage { browser, _ in
             let url = URL(string: "https://tabs.example.test/")!
