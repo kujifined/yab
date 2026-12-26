@@ -6,6 +6,10 @@ and keeps WebKit available for individual sites. Press **⌘E**, then
 **Return**, to go back to the previous tab. [Recent Tabs](recent-tabs.md)
 also searches bookmarks and history.
 
+The personal build uses the blue [Branch icon](../Icon/Branch.icon) in
+Finder and the Dock. To restore it after choosing another Dock icon,
+select **Dev** in **Settings → Appearance → App Icon**.
+
 ## Use the saved app
 
 1. Sign in to GitHub with the account that owns this fork. Open

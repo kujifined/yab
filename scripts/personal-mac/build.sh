@@ -53,7 +53,8 @@ if [[ "$signing" == "Apple Development" ]]; then
     exit 1
   fi
 fi
-YAB_SIGN_IDENTITY="$signing" YAB_CEF=0 YAB_UNIVERSAL=0 ./build.sh
+YAB_BUNDLE_ICON="${YAB_BUNDLE_ICON:-Icon/Branch.icon}" \
+  YAB_SIGN_IDENTITY="$signing" YAB_CEF=0 YAB_UNIVERSAL=0 ./build.sh
 app="build/yab Dev.app"
 [[ ! -e "$app/Contents/Frameworks/YabCore.app" ]]
 # Keep all of the publisher's nested signatures and relative links intact.
